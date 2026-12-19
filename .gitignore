@@ -1,0 +1,38 @@
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+.venv*/
+venv/
+env/
+ENV/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+
+# Local RAG data and generated vector database
+/data/raw_pdfs/
+/data/chroma_db/
+
+# Downloaded model and tool caches
+.cache/
+
+# Editor and operating-system files
+.idea/
+.DS_Store
+Thumbs.db

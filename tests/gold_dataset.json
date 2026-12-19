@@ -1,0 +1,104 @@
+[
+  {
+    "question": "How many multi-cloud Salesforce certifications are supported by the added Salesforce professionals?",
+    "ground_truth": "over 3,400 multi-cloud Salesforce certifications",
+    "source_page": 57,
+    "category": "factual"
+  },
+  {
+    "question": "Where is the Company's commitment to privacy espoused?",
+    "ground_truth": "In TCS Global Privacy Policy (https://www.tcs.com/who-we-are/legal/privacy-policy-commitment)",
+    "source_page": 152,
+    "category": "factual"
+  },
+  {
+    "question": "What is the frequency and name of the employee feedback survey mentioned in the document?",
+    "ground_truth": "Annual: PU LSE",
+    "source_page": 126,
+    "category": "factual"
+  },
+  {
+    "question": "Which company was selected as a strategic GenAI partner to help launch the GenAI workbench at Lloyds Banking Group?",
+    "ground_truth": "TCS",
+    "source_page": 16,
+    "category": "factual"
+  },
+  {
+    "question": "What kind of training has TCS provided to its associates to build a future-ready workforce regarding emerging technologies?",
+    "ground_truth": "Foundational AI and GenAI awareness training to all associates, alongside advanced AI capabilities acquired by a significant proportion of employees.",
+    "source_page": 62,
+    "category": "factual"
+  },
+  {
+    "question": "What is the User ID format for members who hold shares in a demat account with NSDL?",
+    "ground_truth": "8-character DP ID followed by 8-Digit Client ID",
+    "source_page": 331,
+    "category": "factual"
+  },
+  {
+    "question": "How often is goodwill tested for impairment?",
+    "ground_truth": "Goodwill is tested for impairment annually or when events or circumstances indicate that the implied fair value of goodwill is less than its carrying amount.",
+    "source_page": 203,
+    "category": "factual"
+  },
+  {
+    "question": "What three growth engines form TCS's overarching strategy for long-term investments?",
+    "ground_truth": "Build, Acquire and Partner",
+    "source_page": 55,
+    "category": "factual"
+  },
+  {
+    "question": "Where can one find more information on TCS Climate risks and opportunities?",
+    "ground_truth": "TCS IFRS S2 report",
+    "source_page": 67,
+    "category": "factual"
+  },
+  {
+    "question": "What are the timings and days for shareholders to submit documents at the RTA collection centres?",
+    "ground_truth": "Documents will be accepted from 10.00 a.m. to 5.00 p.m. (IST), Monday to Friday (except Bank holidays).",
+    "source_page": 94,
+    "category": "factual"
+  },
+  {
+    "question": "When was the subsidiary HyperVault AI Data Center Limited incorporated?",
+    "ground_truth": "October 29, 2025",
+    "source_page": 322,
+    "category": "factual"
+  },
+  {
+    "question": "What form must members holding shares in physical form submit to permanently register their email address?",
+    "ground_truth": "Form ISR-1",
+    "source_page": 324,
+    "category": "factual"
+  },
+  {
+    "question": "How is the recoverable amount determined when an asset's recoverable amount cannot be identified independently of those from other assets?",
+    "ground_truth": "It is determined for the cash generating unit (CGU) to which the asset belongs.",
+    "source_page": 204,
+    "category": "factual"
+  },
+  {
+    "question": "Which external agency carried out the independent assurance?",
+    "ground_truth": "KPMG",
+    "source_page": 133,
+    "category": "factual"
+  },
+  {
+    "question": "How is the Notice of the AGM along with the Integrated Annual Report for FY 2026 sent to members whose email addresses are registered?",
+    "ground_truth": "It is being sent by electronic mode.",
+    "source_page": 324,
+    "category": "factual"
+  },
+  {
+    "question": "What was the net revenue growth rate in Q3?",
+    "ground_truth": "Net revenue grew by 14.2% year-over-year in Q3.",
+    "source_page": 12,
+    "category": "factual"
+  },
+  {
+    "question": "Who won the 2026 FIFA World Cup?",
+    "ground_truth": "I cannot answer this based on the provided documents.",
+    "source_page": null,
+    "category": "out_of_scope"
+  }
+]
