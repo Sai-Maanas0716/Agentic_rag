@@ -100,5 +100,24 @@
     "ground_truth": "I cannot answer this based on the provided documents.",
     "source_page": null,
     "category": "out_of_scope"
+  },
+  {
+    "question": "Where can one find detailed disclosures on TCS's climate risks and opportunities, and what main section in the annual report introduces sustainability risks?",
+    "ground_truth": "Detailed disclosures are available in the TCS IFRS S2 report, and sustainability risks are introduced under the Sustainability Risks - Climate change & Environmental aspects (R & O) section of the Integrated Annual Report.",
+    "source_page": null,
+    "category": "multi_hop"
+  },
+  {
+    "question": "How does TCS's workforce development framework (OneTD) connect with its emerging technology training initiatives for associates?",
+    "ground_truth": "Under the OneTD talent development framework, TCS provides foundational AI and GenAI awareness training to all associates to build a future-ready workforce.",
+    "source_page": null,
+    "category": "multi_hop"
+  },
+  {
+    "question": "Compare TCS's full-year revenue performance with its total employee headcount and attrition rate mentioned in the annual report.",
+    "ground_truth": "Fill in the exact FY revenue, closing headcount, and IT services attrition % from your TCS PDF's Financial Highlights and People/HR pages.",
+    "source_page": null,
+    "category": "multi_hop"
   }
+
 ]

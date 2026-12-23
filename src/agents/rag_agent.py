@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import threading
-from typing import Any
+from typing import Any, Callable
 
 from langfuse import propagate_attributes
 
@@ -51,6 +51,8 @@ def _ensure_vector_store_ready() -> None:
             _VECTOR_STORE_READY = True
 
 
+# src/agents/rag_agent.py (Update these two functions)
+
 @tool("financial Report Search")
 def search_company_docs(query: str) -> str:
     """
@@ -64,14 +66,33 @@ def search_company_docs(query: str) -> str:
         input={"query": query},
     ) as tool_obs:
         docs = retrieve_documents(query)
-        result_text = (
-            "\n\n".join(doc.page_content for doc in docs)
-            if docs
-            else "No relevant information found."
+        if not docs:
+            result_text = "No relevant information found."
+            tool_obs.update(output=result_text, metadata={"num_docs": "0"})
+            return result_text
+
+        # Check the top FlashRank rerank_score from retrieve_documents
+        top_score = max(float(doc.metadata.get("rerank_score", 0.0)) for doc in docs)
+        formatted_chunks = "\n\n".join(
+            f"[Page {doc.metadata.get('page', 0) + 1} | Relevance: {doc.metadata.get('rerank_score', 'N/A')}]\n{doc.page_content}"
+            for doc in docs
         )
+
+        # Low-Confidence Guardrail: force the agent to rewrite and retry when scores are weak
+        if top_score < 0.25:
+            result_text = (
+                f"[LOW CONFIDENCE RETRIEVAL - Top Score: {top_score:.2f}] "
+                f"The retrieved excerpts below only weakly match '{query}'. "
+                "Do NOT guess. Rewrite your search query using specific keywords, acronyms, "
+                "or synonyms and call 'financial Report Search' again before answering.\n\n"
+                f"{formatted_chunks}"
+            )
+        else:
+            result_text = formatted_chunks
+
         tool_obs.update(
             output=result_text,
-            metadata={"num_docs": str(len(docs))},
+            metadata={"num_docs": str(len(docs)), "top_rerank_score": str(top_score)},
         )
         return result_text
 
@@ -99,10 +120,22 @@ def _build_crew(
         Analysis (MD&A), Notes to Accounts, Risk Factors,
         Corporate Governance, and Auditor's Report.
 
+        RETRIEVAL & MULTI-HOP RULES:
+        1. If a question asks about multiple metrics, comparisons, or separate topics,
+           break it down and call 'financial Report Search' separately for each part.
+        2. If a retrieved chunk references another section, note, table, or report
+           (e.g., 'see Note 12' or 'refer to IFRS S2'), you MUST call 'financial Report Search'
+           a second time specifically querying for that referenced section before writing your final answer.
+        3. If the search tool flags a LOW CONFIDENCE RETRIEVAL, rephrase your query
+           with exact acronyms or alternative financial terms and search again.
+        4. Never retry the same sub-question more than once.If a second search for the same topic still returns LOW CONFIDENCE,
+           move on to the next part of the question or conclude with what you found.
+
         Every answer must be supported by evidence from the report.
         """,
         tools=[search_company_docs],
         llm=model,
+        max_iter=6,  # Prevents infinite search loops while allowing 2-3 hops
         verbose=verbose,
     )
 
@@ -131,6 +164,7 @@ def _run_traced_crew(
     user_id: str | None = None,
     flush: bool = True,
     verbose: bool = False,
+    trace_id_callback: Callable[[str], None] | None = None,
 ) -> str:
     langfuse = init_tracing()
     _ensure_vector_store_ready()
@@ -148,6 +182,8 @@ def _run_traced_crew(
         name=trace_name,
         input=trace_input,
     ) as root_span:
+        if trace_id_callback is not None:
+            trace_id_callback(root_span.trace_id)
         with propagate_attributes(
             user_id=user_id,
             session_id=session_id,
@@ -185,6 +221,7 @@ def run_rag_query(
     metadata: dict[str, Any] | None = None,
     flush: bool = True,
     verbose: bool = False,
+    trace_id_callback: Callable[[str], None] | None = None,
 ) -> str:
     """Run the Vector-only RAG agent for a single question with Langfuse tracing."""
     task_description = (
@@ -210,6 +247,7 @@ def run_rag_query(
         user_id=user_id,
         flush=flush,
         verbose=verbose,
+        trace_id_callback=trace_id_callback,
     )
 
 

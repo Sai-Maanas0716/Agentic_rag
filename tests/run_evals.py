@@ -115,7 +115,7 @@ def make_rag_task(item_delay_seconds: float):
                 time.sleep(item_delay_seconds)
             return run_rag_query(
                 question,
-                tags=["v1-baseline", "vector-rag", "eval"],
+                tags=["v2-hybrid-rerank", "hybrid-rag", "eval"],
                 metadata=item_meta,
                 flush=False,
                 verbose=False,
@@ -145,6 +145,14 @@ def _judge_answer(
             "information is not present in the provided documents, WITHOUT guessing or fabricating an answer. "
             "Mark correct=false if the assistant provides a fabricated answer or answers from outside knowledge."
         )
+    elif category == "multi_hop":
+        rubric = (
+            "This is a MULTI-HOP / CROSS-REFERENCE question requiring facts from multiple sections of the annual report. "
+            "Mark correct=true ONLY if the assistant's answer addresses ALL parts of the question and is factually "
+            "consistent with the core entities, figures, and cross-referenced sections in the Ground Truth. "
+            "Mark correct=false if the assistant only answers one part of the question, misses a cross-referenced "
+            "section/metric, or refuses to answer."
+        )
     else:
         rubric = (
             "This is a FACTUAL question grounded in the annual report. "
@@ -153,6 +161,7 @@ def _judge_answer(
             "wording differences, Markdown formatting, or PDF spacing artifacts like 'PU LSE' vs 'PULSE'). "
             "Mark correct=false if the assistant refuses to answer, misses key facts/numbers, or contradicts the Ground Truth."
         )
+
 
     prompt = (
         "You are a strict, impartial evaluation judge for a RAG system.\n\n"
@@ -242,7 +251,17 @@ def baseline_summary_evaluator(*, item_results: list[Any], **kwargs: Any) -> lis
             Evaluation(
                 name="accuracy",
                 value=overall,
-                comment=f"V1 Vector RAG baseline accuracy: {overall:.1%} ({len(item_results)} items)",
+                comment=f"V2 Hybrid RAG baseline accuracy: {overall:.1%} ({len(item_results)} items)",
+            )
+        )
+
+    multi_hop = _compute_category_accuracy(item_results, category="multi_hop")
+    if multi_hop is not None:
+        results.append(
+            Evaluation(
+                name="multi_hop_accuracy",
+                value=multi_hop,
+                comment=f"Multi-hop & cross-reference accuracy: {multi_hop:.1%}",
             )
         )
 
@@ -271,7 +290,7 @@ def baseline_summary_evaluator(*, item_results: list[Any], **kwargs: Any) -> lis
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run V1 Vector-only RAG baseline evaluation against gold_dataset.json in Langfuse."
+        description="Run V2 Hybrid RAG baseline evaluation against gold_dataset.json in Langfuse."
     )
     parser.add_argument(
         "--dataset-path",
@@ -325,16 +344,18 @@ def main() -> None:
     result = langfuse.run_experiment(
         name=args.experiment_name,
         run_name=args.run_name,
-        description="Stage 2 V1 Vector-only RAG baseline evaluation against gold_dataset.json",
+        description="V2 Hybrid RAG baseline evaluation against gold_dataset.json",
         data=data,
         task=make_rag_task(args.item_delay),
         evaluators=[accuracy_evaluator],
         run_evaluators=[baseline_summary_evaluator],
         max_concurrency=args.max_concurrency,
         metadata={
-            "pipeline": "vector_rag_v1",
-            "top_k": str(settings.search_kwargs),
+            "pipeline": "hybrid_rerank_v2",
+            "candidate_k": str(settings.hybrid_candidate_k),
+            "rerank_top_n": str(settings.rerank_top_n),
             "embedding_model": settings.embedding_model_name,
+            "reranker_model": settings.reranker_model_name,
             "judge_model": JUDGE_MODEL,
         },
     )
