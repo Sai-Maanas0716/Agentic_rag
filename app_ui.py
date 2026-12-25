@@ -1,10 +1,12 @@
 import os
 import time
+from pathlib import Path
 from urllib.parse import quote
 
 import streamlit as st
 
 from src.agents.rag_agent import _ensure_vector_store_ready, run_rag_query
+from src.config.settings import settings
 
 
 st.set_page_config(
@@ -25,7 +27,48 @@ def init_pipeline() -> bool:
     return True
 
 
-init_pipeline()
+report_files = (
+    sorted(settings.raw_pdfs_dir.glob("*.pdf"))
+    if settings.raw_pdfs_dir.is_dir()
+    else []
+)
+if not report_files:
+    with st.form("report_upload"):
+        uploaded_reports = st.file_uploader(
+            "Upload annual report PDFs",
+            type=["pdf"],
+            accept_multiple_files=True,
+        )
+        submitted = st.form_submit_button("Load reports", type="primary")
+
+    if not submitted:
+        st.info("Upload at least one PDF to prepare the report search index.")
+        st.stop()
+    if not uploaded_reports:
+        st.warning("Select at least one PDF before loading reports.")
+        st.stop()
+
+    report_names = []
+    for uploaded_report in uploaded_reports:
+        filename = Path(uploaded_report.name.replace("\\", "/")).name
+        if not filename.lower().endswith(".pdf"):
+            st.error(f"'{filename}' is not a PDF file.")
+            st.stop()
+        data = uploaded_report.getbuffer()
+        is_pdf = data[:5] == b"%PDF-"
+        del data
+        if not is_pdf:
+            st.error(f"'{filename}' does not contain a valid PDF file.")
+            st.stop()
+        report_names.append(filename)
+
+    settings.raw_pdfs_dir.mkdir(parents=True, exist_ok=True)
+    for uploaded_report, filename in zip(uploaded_reports, report_names):
+        with (settings.raw_pdfs_dir / filename).open("wb") as report_file:
+            report_file.write(uploaded_report.getbuffer())
+
+with st.spinner("Preparing the report search index..."):
+    init_pipeline()
 
 sample_questions = [
     "Where can one find detailed disclosures on TCS's climate risks and opportunities, "

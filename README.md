@@ -4,6 +4,8 @@ A modular, production-evaluated **Agentic Retrieval-Augmented Generation (RAG)**
 
 Place PDF reports in `data/raw_pdfs/`. An empty collection indexes all PDFs in that folder. After adding or replacing reports, or migrating the existing single-PDF index, rebuild with `python -c "from src.ingestion.vector_store import initialize_vector_store; initialize_vector_store(force_rebuild=True)"`. Retrieved evidence includes the source filename and page number for citations.
 
+The report PDFs and generated ChromaDB index are excluded from Git. On a fresh Streamlit Community Cloud instance, upload the annual report PDF(s) in the app to create the local index. Cloud storage is ephemeral, so upload again if the app's local files are cleared or the instance is recreated.
+
 ## 🏗️ System Architecture
 - **Two-Stage Hybrid Retrieval:** Combines dense vector search (**ChromaDB**) with sparse keyword search (**BM25**) via **Reciprocal Rank Fusion (RRF)** (`top_k=15`), followed by a local **FlashRank Cross-Encoder** (`ms-marco-MiniLM-L-12-v2`) to select the top 4 precision chunks.
 - **Self-Correcting Agent Loop (`CrewAI`):** Enforces multi-hop decomposition, cross-reference chasing (e.g., following internal pointers to *IFRS S2* or *Notes to Accounts*), and a low-confidence retry guardrail (`rerank_score < 0.25`) with bounded iterations (`max_iter=6`).
