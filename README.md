@@ -24,7 +24,15 @@ The report PDFs and generated ChromaDB index are excluded from Git. On a fresh S
 
 ## 🚀 Quickstart
 1. **Install dependencies:** `pip install -r requirements.txt`
-2. **Configure environment:** Copy `.env.example` to `.env` and add your `GEMINI_API_KEY` and `LANGFUSE_*` credentials. Set `LANGFUSE_PROJECT_ID` to enable direct links from the Streamlit UI to each query's trace.
+2. **Configure credentials:** Keep local credentials in the ignored `.env` file. For Streamlit Community Cloud, open the app's **Settings → Secrets** and add the keys there; `.env` is intentionally not committed. Use TOML format:
+   ```toml
+   GEMINI_API_KEY = "your-gemini-api-key"
+   LANGFUSE_PUBLIC_KEY = "your-langfuse-public-key"
+   LANGFUSE_SECRET_KEY = "your-langfuse-secret-key"
+   LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
+   LANGFUSE_PROJECT_ID = "your-langfuse-project-id"
+   ```
+   `GEMINI_API_KEY` is required. Langfuse keys enable tracing; set `LANGFUSE_BASE_URL` to your Langfuse region's host and `LANGFUSE_PROJECT_ID` to enable direct trace links. Langfuse entries can be omitted if tracing is not needed.
 3. **Run Streamlit UI:** `streamlit run app_ui.py`
 4. **Run FastAPI Server:** `uvicorn src.api.app:app --reload`
 5. **Run Automated Evals:** `python tests/run_evals.py --experiment-name v2-hybrid-rerank`
