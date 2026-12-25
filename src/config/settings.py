@@ -8,8 +8,9 @@ class Settings(BaseSettings):
     model_name: str = "gemini-4-hydrogen"
     chunk_size: int = 800
     chunk_overlap: int = 150
-    raw_pdfs_dir: Path = PROJECT_ROOT / "data" / "raw_pdfs" / "report.pdf"
+    raw_pdfs_dir: Path = PROJECT_ROOT / "data" / "raw_pdfs"
     company_report_db: Path = PROJECT_ROOT / "data" / "chroma_db"
+    collection_name: str = "annual_report"
     embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
     search_kwargs: int = 3
     # Add inside class Settings in src/config/settings.py

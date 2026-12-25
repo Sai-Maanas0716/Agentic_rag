@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 from langchain_community.retrievers import BM25Retriever
 from langchain_core.documents import Document
 from flashrank import Ranker, RerankRequest
@@ -12,26 +13,28 @@ from src.observability.tracing import get_langfuse_client
 
 _BM25_LOCK = threading.Lock()
 _BM25_RETRIEVER: BM25Retriever | None = None
+_BM25_DOCUMENT_IDS: tuple[str, ...] | None = None
 _RERANKER: Ranker | None = None
 
 
 def _get_bm25_retriever(vectorstore) -> BM25Retriever:
     """Build and cache a BM25 keyword retriever from existing ChromaDB documents."""
-    global _BM25_RETRIEVER
-    if _BM25_RETRIEVER is not None:
-        return _BM25_RETRIEVER
-
+    global _BM25_RETRIEVER, _BM25_DOCUMENT_IDS
     with _BM25_LOCK:
-        if _BM25_RETRIEVER is None:
+        document_ids = tuple(vectorstore.get(include=[])["ids"])
+        if _BM25_RETRIEVER is None or document_ids != _BM25_DOCUMENT_IDS:
             raw_data = vectorstore.get(include=["documents", "metadatas"])
             docs = [
                 Document(page_content=text, metadata=meta or {})
                 for text, meta in zip(raw_data["documents"], raw_data["metadatas"])
                 if text
             ]
+            if not docs:
+                raise ValueError("Cannot build the BM25 retriever from an empty collection.")
             bm25 = BM25Retriever.from_documents(docs)
             bm25.k = settings.hybrid_candidate_k
             _BM25_RETRIEVER = bm25
+            _BM25_DOCUMENT_IDS = document_ids
 
     return _BM25_RETRIEVER
 
@@ -115,7 +118,9 @@ def retrieve_documents(query: str) -> list[Document]:
                 {
                     "page": meta["page"] + 1 if isinstance(meta.get("page"), int) else None,
                     "rerank_score": score,
-                    "source": meta.get("source"),
+                    "source_file": meta.get("source_file")
+                    or Path(str(meta.get("source", ""))).name
+                    or "Unknown",
                     "content": doc.page_content,
                 }
             )

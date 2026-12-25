@@ -1,6 +1,8 @@
 # 📊 Agentic Financial RAG System (V2)
 
-A modular, production-evaluated **Agentic Retrieval-Augmented Generation (RAG)** system built to answer single-hop, multi-hop, and cross-reference questions over complex corporate annual reports (benchmarked on the TCS Integrated Annual Report).
+A modular, production-evaluated **Agentic Retrieval-Augmented Generation (RAG)** system built to answer single-hop, multi-hop, and cross-reference questions over one or more complex corporate annual reports (benchmarked on the TCS Integrated Annual Report).
+
+Place PDF reports in `data/raw_pdfs/`. An empty collection indexes all PDFs in that folder. After adding or replacing reports, or migrating the existing single-PDF index, rebuild with `python -c "from src.ingestion.vector_store import initialize_vector_store; initialize_vector_store(force_rebuild=True)"`. Retrieved evidence includes the source filename and page number for citations.
 
 ## 🏗️ System Architecture
 - **Two-Stage Hybrid Retrieval:** Combines dense vector search (**ChromaDB**) with sparse keyword search (**BM25**) via **Reciprocal Rank Fusion (RRF)** (`top_k=15`), followed by a local **FlashRank Cross-Encoder** (`ms-marco-MiniLM-L-12-v2`) to select the top 4 precision chunks.

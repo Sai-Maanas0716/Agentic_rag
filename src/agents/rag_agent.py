@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 from typing import Any, Callable
 
 from langfuse import propagate_attributes
@@ -22,7 +23,7 @@ _VECTOR_STORE_LOCK = threading.Lock()
 _VECTOR_STORE_READY = False
 
 DEFAULT_REPORT_TASK_DESCRIPTION = """
-Analyze the company's annual report and answer the following:
+Analyze the available company annual reports and answer the following:
 
 - How did the company perform financially this year?
 - What were the major business highlights?
@@ -30,14 +31,14 @@ Analyze the company's annual report and answer the following:
 - What is management's future outlook?
 - Mention important financial numbers whenever available.
 
-Use only the information from the annual report.
+Use only the information from the provided annual reports.
 """
 
 DEFAULT_REPORT_EXPECTED_OUTPUT = """
 A detailed financial report with headings, bullet points,
 important financial metrics, business highlights,
 major risks, future outlook, and evidence from
-the annual report.
+the provided annual reports.
 """
 
 
@@ -56,7 +57,7 @@ def _ensure_vector_store_ready() -> None:
 @tool("financial Report Search")
 def search_company_docs(query: str) -> str:
     """
-    Search the company's annual financial report and return
+    Search the available annual financial reports and return
     the most relevant sections related to the user's query.
     """
     langfuse = get_langfuse_client()
@@ -74,7 +75,9 @@ def search_company_docs(query: str) -> str:
         # Check the top FlashRank rerank_score from retrieve_documents
         top_score = max(float(doc.metadata.get("rerank_score", 0.0)) for doc in docs)
         formatted_chunks = "\n\n".join(
-            f"[Page {doc.metadata.get('page', 0) + 1} | Relevance: {doc.metadata.get('rerank_score', 'N/A')}]\n{doc.page_content}"
+            f"[Source: {doc.metadata.get('source_file') or Path(str(doc.metadata.get('source', ''))).name or 'Unknown'} | "
+            f"Page {doc.metadata['page'] + 1 if isinstance(doc.metadata.get('page'), int) else 'Unknown'} | "
+            f"Relevance: {doc.metadata.get('rerank_score', 'N/A')}]\n{doc.page_content}"
             for doc in docs
         )
 
@@ -113,9 +116,9 @@ def _build_crew(
         sections, and provide evidence-based insights.
         """,
         backstory="""
-        You are an experienced financial analyst.
+        You are an experienced financial analyst working across the provided reports.
 
-        Before answering any question, you search the annual report,
+        Before answering any question, you search the available annual reports,
         including the financial statements, Management Discussion &
         Analysis (MD&A), Notes to Accounts, Risk Factors,
         Corporate Governance, and Auditor's Report.
@@ -130,8 +133,9 @@ def _build_crew(
            with exact acronyms or alternative financial terms and search again.
         4. Never retry the same sub-question more than once.If a second search for the same topic still returns LOW CONFIDENCE,
            move on to the next part of the question or conclude with what you found.
+        5. Always cite the source filename and page number (e.g., [TCS_AR_2024.pdf, Page 42]) next to key claims and figures.
 
-        Every answer must be supported by evidence from the report.
+        Every answer must be supported by evidence from the provided reports.
         """,
         tools=[search_company_docs],
         llm=model,
@@ -225,15 +229,15 @@ def run_rag_query(
 ) -> str:
     """Run the Vector-only RAG agent for a single question with Langfuse tracing."""
     task_description = (
-        "Answer the following question using ONLY information from the company's "
-        "annual report retrieved via your search tool. Be concise, accurate, and "
-        "include exact figures or names when present. If the annual report does not "
+        "Answer the following question using ONLY information from the provided "
+        "annual reports retrieved via your search tool. Be concise, accurate, and "
+        "include exact figures or names when present. If the provided reports do not "
         "contain the information needed to answer the question, state clearly: "
         '"I cannot answer this based on the provided documents."\n\n'
         f"Question: {question}"
     )
     expected_output = (
-        "A concise, evidence-based answer grounded strictly in the annual report, "
+        "A concise, evidence-based answer grounded strictly in the provided reports, "
         'or "I cannot answer this based on the provided documents." if out of scope.'
     )
     return _run_traced_crew(
